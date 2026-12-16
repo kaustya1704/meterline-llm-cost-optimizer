@@ -1,36 +1,43 @@
-# Meterline — LLM Cost Optimizer
+# Meterline LLM Cost Optimizer
 
-A free cost-audit tool for engineering leads and founders who run production LLM workloads. It estimates current token spend and models deterministic savings from model choice, prompt caching and batch processing.
+A free web tool that takes a team's LLM workload (model, volume, token sizes, task type, quality needs) and shows what they spend today, which cheaper models meet their quality bar, and which pricing levers (routing, prompt caching, batch, committed capacity) they are missing. It is built for engineers and founders whose API bill keeps growing, and doubles as a lead-generation asset for Meterline.
 
-> Status: MVP starter implementation. Before public submission, verify every provider SKU/rate, connect the server-side AI intake and persistence integrations, deploy it, and replace all marked assumptions with evidence.
+**Live demo:** TODO_PASTE_VERCEL_URL
+**Demo video:** TODO_PASTE_LOOM_OR_YOUTUBE_URL
 
-## Screenshots and demo
-- Add at least three genuine screenshots under `docs/screenshots/`.
-- Demo video: **TODO — record a real walkthrough and add its public URL.**
+## Screenshots
+TODO: put four screenshots in `/screenshots` and keep these links.
+
+![Hero](screenshots/01-hero.png)
+![Workload form](screenshots/02-workload.png)
+![Results](screenshots/03-results.png)
+![Top model options](screenshots/04-options.png)
 
 ## Quick start
-1. Install Node.js 22+.
-2. `npm install`
-3. `npm run dev`
-4. `npm test`
-5. `npm run build`
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # vitest, 10 tests
+npm run typecheck
+npm run lint
+npm run build
+```
+Deploy: import the repo into Vercel (Vite preset is auto-detected), or run `npx vercel`.
 
-## Environment variables
-Copy `.env.example` to `.env.local`. Keep all secrets server-side. The current Vite demo does not call an LLM or database yet; add a serverless API before enabling those values.
+Environment variables: see `.env.example`. The current build needs none for the cost engine. The planned server-side intake endpoint would need `LLM_API_KEY` (server only, never in the client bundle).
 
-## Deploy
-Build with `npm run build`; publish `dist/` on Vercel, Netlify or Cloudflare Pages. Add serverless functions for AI intake, reports, rate limiting and email before production.
+## What works today
+- Workload form with six providers (OpenAI, Anthropic, Google, Mistral, DeepSeek, Llama on Groq), three tiers each.
+- Deterministic TypeScript cost engine (`src/lib/engine.ts`): model choice, routing, prompt caching, batch, then a flat 20% committed-capacity discount, applied in that order so savings are never double-counted.
+- Results page with headline numbers, per-line recommendation, top-3 options and a savings-by-lever breakdown.
+- 10 automated tests, lint, type-check and CI.
+
+## Not finished (honest status)
+These MVP items were not completed in the time available: live LLM intake endpoint (schema validation exists in `src/lib/intake.ts`, the manual form is the working path), lead storage in a real backend, transactional email, rate limiting and spend cap, and the shareable result URL with dynamic Open Graph image. ARCHITECTURE.md describes how each would be built.
 
 ## Decisions
-1. React + TypeScript + Vite: fast iteration and strict types without framework overhead for this single-page calculator.
-2. Deterministic TypeScript cost engine: arithmetic must be reproducible and auditable; an LLM must never calculate money.
-3. Browser localStorage for the first-pass workload draft: no login and no data transfer before consent. Production report persistence belongs in Supabase.
-4. Sequential levers: downgrade first, then cache the selected model, then batch only the remaining eligible share; no stacking savings on an already-removed model.
-5. Quality tiers are conservative labels, not claims of equivalence. Users must validate with their own evals before switching production traffic.
-
-## Known gaps before submission
-- Add real server-side LLM structured intake with Zod validation and manual fallback.
-- Add Supabase report/lead storage, Resend transactional email, IP rate limits and $5/day hard LLM budget.
-- Add public report routes with PII stripping and dynamic OG images.
-- Verify all current provider pricing and benchmark placements; see PRICING_SOURCES.md and MODEL_TIERS.md.
-- Add screenshots, video, real customer conversations and actual deployment URL.
+1. **Deterministic engine, AI only at the edge.** Cost math is plain TypeScript so every number is reproducible and testable. An LLM is only planned for turning free text into form fields.
+2. **Sequential levers.** Model choice, routing, caching, batch, then capacity. Each lever is measured on top of the previous one, and a test proves the lever savings sum to the total.
+3. **Pick the model after cache and batch.** Ranking models on list price alone would prefer a cheap model with no cache or batch pricing over a slightly dearer one that ends up cheaper. The engine ranks on the fully optimised cost.
+4. **Capacity discount shown as its own lever.** The 20% Meterline discount is stated as an assumption and applied once, to the final list-price total, so headline numbers add up.
+5. **Vite + React SPA first.** Fastest path to a working, testable UI. The share URL and OG image will need serverless functions, so Next.js or Vercel functions are the planned next step.

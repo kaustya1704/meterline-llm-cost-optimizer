@@ -1,15 +1,19 @@
-# Product metrics
+# Metrics
 
-## North Star
-**Qualified cost audits completed per week**: an audit is qualified when it includes at least one real workload, a non-trivial monthly spend estimate, and a completed result view. This is more useful than daily active users because a cost audit is an occasional high-intent task.
+## North Star: qualified reports per week
+A **qualified report** is a completed report on a workload with at least $1,000/month of modelled savings, or one that was shared publicly. This is a lead-gen tool people use a few times a year, so visits and daily actives would reward the wrong thing. Qualified reports track both parts of the business: users getting real value, and Meterline getting leads it can sell to.
 
-## Input metrics
-1. Landing-to-start rate: whether the problem statement attracts the right visitor.
-2. Start-to-completed-audit rate: whether workload entry is understandable and useful.
-3. High-savings qualified audit rate: proportion of completed audits with meaningful potential savings and sufficient monthly spend to fit Meterline's committed-capacity offer.
+## Three input metrics
+1. **Completion rate:** share of visitors who reach a results page. If people drop at the form, the tool is too hard. This is what the plain-English intake should improve.
+2. **Share rate:** share of reports whose public link is opened by someone else. This is the growth loop. Each shared report is free distribution.
+3. **Report to call-booked rate** for reports above $1,000/month savings. This is where users turn into Meterline pipeline.
 
-## First instrumentation
-Track anonymous session ID, referrer/UTM, workload count, provider mix, monthly request volume band, audit completion, result view, report save consent, CTA click and booked-call confirmation. Avoid logging raw prompts, API keys, email addresses or customer payloads in analytics. Use consent and retention controls.
+## What to instrument first
+- Funnel events: landed, started form, used intake, saw results, saved email, opened share link, clicked "Discuss committed capacity", booked call.
+- Savings band of each report (under $50, $50-$1,000, over $1,000), so we can see how many reports are worth a sales call.
+- Intake outcomes: success, fallback to manual form, timeout. Cost per intake call.
+- Source (HN, X, Reddit, direct) so each channel's cost per qualified report is known.
+Keep it simple: server-side event log in the same database as reports, no heavy analytics tool at first.
 
-## Direction-change threshold
-If fewer than 20% of visitors who start an audit complete it after 100 starts, simplify intake and prioritize CSV import. If more than 70% of completed audits show under $50/month savings, reconsider the positioning or target audience. If users reject recommendations because they distrust quality tiers, prioritize eval-backed recommendations over additional pricing levers.
+## Number that would make us change direction
+If after 1,000 completed reports **fewer than 5% have over $1,000/month of savings**, the audience is too small-spend for Meterline and we should change who we target, for example teams with a larger spend, instead of improving the page. A second trigger: if share rate stays under 2% after the first month, the report is not worth sharing and the growth loop needs redesign (new share card, a benchmark stat, or a "compare with similar teams" view).

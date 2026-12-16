@@ -1,28 +1,32 @@
-# Landing page copy
+# Landing copy
 
-## Hero
-**Headline:** Cut LLM costs without guessing.
+## Hero headline (6 words)
+Spend less on tokens. Keep the quality.
 
-**Subheadline:** Audit your token spend, compare practical model options, and find savings from caching, batching and smarter routing.
+## Subheadline (21 words)
+Find practical savings across models, prompt caching and batch workloads before your next API invoice lands.
 
-**Primary CTA:** Audit my LLM spend
+## Primary CTA
+See my savings
 
-## Social proof
-**Mocked example — illustrative, not a real customer testimonial:** “A support workload with a repeated system prompt may benefit from caching and a smaller model for routine classification.” Do not present this as a customer quote.
+## Social proof (MOCKED, not real customers)
+> "We cut our support bot bill by more than half in an afternoon." - mocked quote, example founder, seed-stage startup
+> "The caching estimate was the thing we had been missing." - mocked quote, example engineering lead
+
+*These quotes are placeholders for design purposes. Replace with real ones after launch.*
 
 ## FAQ
+**Is my data stored?**
+Your inputs are used in your browser to calculate the report. If you choose to save a report, we store the workload numbers and your email. Shared report links hide your email and company name and show only models, volumes and savings. We never ask for your prompts or API keys.
 
-### Is my data stored?
-The current local demo stores workload form state in your browser. Production persistence must be opt-in and clearly explained before saving a report. Never put email or company details in a public report URL.
+**How accurate is this?**
+Costs come from published per-token prices, so the "current spend" figure is only as accurate as the volumes you enter. Savings are directional estimates. A cheaper model is not guaranteed to match quality on your task, so test on your own evaluation set before switching traffic.
 
-### How accurate is this?
-It is a directional estimate based on the prices, model tiers and assumptions shown. Actual bills depend on context length, cache eligibility, service tier, region, retries and output distribution. Validate against provider invoices and your own evals.
+**Where do the prices come from?**
+Each provider's official pricing page. Every price and the date we checked it is listed in PRICING_SOURCES.md.
 
-### Will a cheaper model produce the same quality?
-Not guaranteed. The tool identifies candidates by a conservative tier assumption. Run representative task-specific evaluations before changing production traffic.
+**Do you recommend a model just because it is cheapest?**
+No. We only show models whose quality tier meets the requirement you pick for your task, and we explain the tier in MODEL_TIERS.md.
 
-### Do I need to create an account?
-No account is required to run an audit. Email should be requested only after results are visible and only if the user wants to save the report.
-
-### What happens if the AI intake fails?
-Manual workload entry remains available. The cost engine is deterministic and does not depend on the AI feature.
+**What is the Meterline discount?**
+We model a flat 20% off list price for committed-use capacity, shown as its own line so you can see it separately. Real eligibility and terms are confirmed with Meterline.

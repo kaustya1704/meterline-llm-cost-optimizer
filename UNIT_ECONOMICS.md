@@ -1,20 +1,36 @@
 # Unit economics
 
-All figures below are explicit planning assumptions for a fictional business case, not Meterline's actual commercial terms.
+All numbers are assumptions for a fictional company. They are meant to show the math, not to claim measured results.
 
-## Customer value
-Assume a typical converted customer commits $120,000/year of API capacity through Meterline. At a 12% gross margin, annual gross profit is $14,400 per customer. The actual contract size, discount funding and margin must be validated with Meterline; this assignment does not provide them.
+## What a converted customer is worth
+- Typical converted customer spends **$10,000/month** on LLM APIs (the tool targets teams saving over $1,000/month).
+- Meterline buys capacity wholesale and resells at a 20% discount to list. Assume wholesale cost is 12% below list, so margin is about **8% of the customer's spend**.
+- Gross margin per customer: $10,000 x 8% = **$800/month = $9,600/year**.
+- Routing gateway fee: assume an extra 2% of spend, near 100% margin: +$200/month. Total **$1,000/month = $12,000/year**.
+- Assume a 24-month average life. **Lifetime gross profit: about $24,000.**
 
-## Acquisition cost by channel
-The launch plan uses organic channels only. Assume 30-day founder time of 30 hours at an opportunity cost of $50/hour ($1,500), plus $100 for hosting/tools: total $1,600. If 100 qualified users complete an audit, blended CAC per completed report is $16. If 5 calls are booked, cost per call is $320. Attribute channel-level CAC by tracking source tags rather than pretending all channels perform equally.
+## Customer acquisition cost by channel (no paid budget, founder time at $60/hour)
+| Channel | Time per month | Cost | Reports from it | Cost per report |
+|---|---|---|---|---|
+| Show HN + X thread | 12 h | $720 | 600 | $1.20 |
+| Reddit/HN comments | 20 h | $1,200 | 300 | $4.00 |
+| Founder DMs | 15 h | $900 | 150 | $6.00 |
+| SEO posts | 20 h | $1,200 | 150 (grows) | $8.00 |
+Blended: about $4,020 for 1,200 reports = **$3.35 per report**.
 
-## Funnel required for profitability
-Assume 100 completed reports → 10 calls booked (10%) → 2 paying customers (20% of calls). Two customers produce $28,800 annual gross profit at the assumed margin, against $1,600 launch cost. This is attractive on paper, but it excludes ongoing sales, onboarding, support, engineering and committed-capacity risk. For a sustainable model, monitor fully loaded CAC and payback, not only launch cost.
+## Conversion needed for profit
+Funnel assumptions: 15% of reports show over $1,000/month savings, 10% of those book a call, and 25% of calls become paying customers.
+- 1,200 reports x 15% = 180 high-savings reports
+- x 10% = 18 calls
+- x 25% = 4.5 customers
+- Blended spend $4,020 / 4.5 = **CAC of about $890** against $24,000 lifetime profit: LTV/CAC is about 27. Even if every rate is half as good, CAC is about $3,560 and LTV/CAC is still about 6.7.
+Break-even needs only about 1 customer per 5 calls booked-to-close at these costs. The risk is the top of the funnel, not the maths.
 
-## Path to $1M ARR in 18 months
-At $120,000 annual contract value, 9 customers represent $1.08M in annual committed volume, not necessarily Meterline revenue. If “ARR” means Meterline's net revenue, the required customer count is much higher and depends on recognized take-rate. At 12% gross margin, $1M gross profit would require about $8.33M annual customer spend. This distinction must be clarified before claiming a $1M ARR path.
-
-A plausible operating target is 20,000 completed audits, 8% call conversion (1,600 calls), 15% call-to-customer conversion (240 customers), and $50,000 average annual committed spend per customer. That represents $12M annual customer spend; at 12% gross margin, $1.44M gross profit. These conversion assumptions are aggressive and must be validated with cohort data.
-
-## What would change the model
-If most users have less than $50/month in achievable savings, the lead channel is weak. If qualified users do not trust model recommendations, a benchmark/evaluation workflow may be more valuable than a bigger discount estimate. The tool should optimize for qualified pipeline and customer savings, not raw email volume.
+## What must be true for $1M ARR in 18 months
+- $1M / $12,000 per customer-year = **about 84 customers**. With churn, plan for about 100.
+- That is about 6 new customers per month.
+- At a 25% call-to-customer rate: 24 calls a month.
+- At 10% of high-savings reports booking a call: 240 high-savings reports a month.
+- At 15% of reports being high-savings: **1,600 reports a month**, roughly 53 per day.
+- 1,600 reports at $3.35 each is about $5,400/month of effort. That is plausible by month 6 if the share loop and the "price index" content work, but it requires that the average converted customer really is $10k/month and that the gateway fee is accepted.
+The assumptions most likely to be wrong: 15% high-savings share, the 8% margin, and the 24-month life. The first customer calls should test them.

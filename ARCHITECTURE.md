@@ -2,37 +2,40 @@
 
 ## System diagram
 ```mermaid
-flowchart TD
-  U[Visitor] --> UI[React + TypeScript intake]
-  UI -->|plain-English text| API[Serverless intake endpoint]
-  API --> RL[IP rate limit + input length + daily $5 cap]
-  RL --> LLM[LLM structured JSON extraction]
-  LLM --> Z[Zod schema validation]
-  Z -->|valid| Review[Editable workload review]
-  Z -->|failure/timeout/invalid| Manual[Manual workload form]
-  Review --> Engine[Deterministic cost engine]
-  Manual --> Engine
-  Engine --> Results[Results dashboard + chart]
-  Results --> Consent[Email consent]
-  Consent --> DB[(Supabase)]
-  DB --> Mail[Resend report email]
-  DB --> Public[PII-stripped public report URL]
-  Public --> OG[Dynamic Open Graph image]
+flowchart LR
+  U[Visitor] --> F[React form: src/App.tsx]
+  U -->|free text| I[Intake: src/lib/intake.ts]
+  I -->|planned| L[Serverless LLM endpoint]
+  L -->|JSON| Z[Zod schema validation]
+  Z -->|valid| R[Editable workload lines]
+  Z -->|invalid / timeout| F
+  F --> R
+  R --> E[Cost engine: src/lib/engine.ts]
+  D[(src/data/models.ts)] --> E
+  E --> P[Results page + chart]
+  P -.->|planned| S[(Postgres: reports, leads)]
+  S -.-> O[Public /r/:id + OG image]
 ```
+Solid lines exist today. Dotted lines and the LLM endpoint are planned and not built.
 
-## Data flow
-The visitor enters workload prose. A server-side model extracts a JSON object only; Zod validates it. The UI labels inferred values and requires user review/editing. If extraction fails, the manual form remains available. Validated workloads flow into deterministic TypeScript arithmetic. The result can be saved only after explicit email consent. Public report payloads are allow-listed to exclude email/company identity.
+## Data flow, plain English to report
+1. The user types a description or fills the form by hand.
+2. Planned: the text goes to a server function that calls an LLM for structured JSON. The reply is validated with Zod. Invalid or slow replies fall back to the manual form with a clear message.
+3. The user reviews and edits the extracted lines before any cost is calculated. Inferred values are marked.
+4. `calculateAudit` computes costs. No LLM is involved in the numbers.
+5. The results page renders headline numbers, per-line recommendations, top three options and a lever chart.
 
-## Stack
-React + TypeScript + Vite keeps the MVP small and typed. Zod validates untrusted model output. Supabase is proposed for Postgres persistence and row-level access control. Resend handles transactional delivery. Vercel serverless functions keep provider keys out of the browser. Vitest covers the arithmetic and schema.
+## Why this stack
+React + Vite + TypeScript: quick to build, typed end to end, and the engine is a pure function that Vitest can test without a browser. Zod validates untrusted LLM output at the boundary. Recharts draws the lever chart.
 
-## Bounded LLM cost and latency
-- Maximum request body: 8 KB; maximum 20 workload lines.
-- Rate limit: 5 intake calls/IP/hour and 20/day (tune after observing abuse).
-- Hard project-wide daily spend cap: $5; reject calls after cap and show manual entry.
-- Use a low-cost extraction model, max output tokens, 8-second timeout, no tools, no retries by default.
-- Cache normalized prompt hashes for a short period; never send secrets or customer prompts.
-- Cost engine never calls an LLM.
+## Cost engine order
+Model choice, routing (assumed 50% of requests to the cheapest economy model, skipped for "must stay frontier"), prompt caching, batch, then 20% committed capacity. Caching is only counted on the model we recommend, never on the one we replace.
 
-## At 10,000 reports/day
-Move intake to a queue with per-tenant budgets; use managed rate limiting, idempotency keys, Postgres connection pooling, read replicas/cache for public reports, object storage for OG images, async email delivery, observability and provider circuit breakers. Add pricing-data versioning and a scheduled verified pricing pipeline.
+## Keeping LLM cost and latency bounded (design)
+- One LLM call per intake, small model, max output tokens set, 8 second timeout.
+- Maximum input length (for example 1,500 characters) enforced on client and server.
+- Rate limit per IP (for example 5 intake calls per hour).
+- Hard daily spend counter on the server. When it is reached the endpoint returns "AI intake is paused today" and the manual form keeps working. Target ceiling: under $5 per day.
+
+## At 10,000 reports a day
+Move reports and leads to Postgres with an index on the public id. Cache OG images at the edge. Run the intake behind a queue with a global rate limiter. Keep the engine pure so it can run on the edge. Store the price catalog in the database with a version so old reports stay reproducible.

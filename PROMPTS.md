@@ -1,40 +1,43 @@
-# LLM prompts and output schema
+# Prompts
 
-## System prompt
-You convert a user's plain-English description of LLM API usage into a draft structured workload. Extract only facts explicitly stated. Never invent exact token counts, model IDs, or request volumes. For missing values, return `null` and list the missing fields. Mark every inferred value with `inferred: true` and include a short reason. Do not calculate prices or savings. Return JSON only.
+**Status:** the output schema and validation live in `src/lib/intake.ts` and are tested. The server-side LLM call that uses the prompt below is not deployed yet; the manual form is the working path.
 
-## User prompt template
-Convert this workload description into at most 20 workload lines:
-<description>
-{{USER_DESCRIPTION}}
-</description>
-Use the schema below. If the description contains multiple jobs (for example an interactive chatbot and a nightly tagging task), create separate workload lines. Token counts must be null if not stated. Map task to one of: chat, classification, summarisation, code, rag, agentic. Map quality to frontier, balanced, or economy only when stated; otherwise null.
-
-## Output schema (conceptual)
-```json
-{
-  "workloads": [{
-    "label": "string",
-    "provider": "string|null",
-    "modelId": "string|null",
-    "requests": "number|null",
-    "inputTokens": "number|null",
-    "outputTokens": "number|null",
-    "task": "chat|classification|summarisation|code|rag|agentic|null",
-    "quality": "frontier|balanced|economy|null",
-    "repeatedPrefixPct": "number|null",
-    "batchablePct": "number|null",
-    "inferred": ["field names"],
-    "inferenceReasons": ["short explanations"]
-  }],
-  "missingFields": ["field names"]
-}
+## System prompt (intake)
+```
+You extract LLM workload details from a short description written by an engineer or founder.
+Return ONLY JSON matching the schema. No prose.
+Rules:
+- Never invent numbers. If a value is not stated, set it to null and add the field name to "inferred": [] only if you estimated it from clear context.
+- requests_per_month: integer. Convert "per day" x 30, "per week" x 4.3.
+- input_tokens / output_tokens: per request. If the user gives words, use 1 word = 1.3 tokens.
+- task must be one of: chat, classification, summarisation, code, rag, agentic.
+- quality must be one of: frontier, balanced, economy.
+- repeated_prefix_pct and batchable_pct: integers 0-100, null if not mentioned.
+- One object per distinct workload line.
 ```
 
-Validate the response server-side with Zod. Reject unknown model IDs, negative values, out-of-range percentages and more than 20 lines. Show inferred fields with an “estimated” badge and require review before calculating.
+## Output schema
+```
+{ "lines": [ {
+  "label": string,
+  "model": string | null,
+  "requests_per_month": number | null,
+  "input_tokens": number | null,
+  "output_tokens": number | null,
+  "task": "chat"|"classification"|"summarisation"|"code"|"rag"|"agentic",
+  "quality": "frontier"|"balanced"|"economy",
+  "repeated_prefix_pct": number | null,
+  "batchable_pct": number | null,
+  "inferred": string[]
+} ] }
+```
+The reply is parsed with Zod. Anything that fails parsing, has a value out of range, or arrives after the timeout is discarded and the user sees the manual form with the message "We couldn't read that automatically. Please fill in the fields."
 
-## Failure behavior
-On timeout, malformed JSON, schema failure, provider error or budget cap: show a clear notice and retain the manual form. Do not retry automatically. Limit description length to 8,000 characters and model output tokens.
+## Why it is written this way
+- JSON only plus a schema, so the result can be validated in code rather than trusted.
+- Null instead of guessing, so missing numbers are shown to the user for review instead of silently invented.
+- `inferred` list so the UI can mark estimated values.
+- No cost math in the prompt. All arithmetic stays in the deterministic engine.
 
-## Experiments to document after implementation
-TODO: Record actual prompt variants tried, test inputs that failed, observed model output and changes. Do not claim experiments that were not run.
+## What to try / known weak spots
+TODO (fill from your own testing): record one input that broke an early version and what you changed. Example case to test: "a nightly job that tags 200k tickets" has no token counts, so the model must return null or mark them inferred.

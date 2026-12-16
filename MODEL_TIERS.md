@@ -1,21 +1,28 @@
-# Model quality tiers
+# Model tiers
 
-Tiers are task-specific operating assumptions, not universal claims of equivalence. A team's own evaluation set is the final authority. The current code uses a simplified global tier field for MVP; extend to a task × model matrix before production.
+The engine uses three tiers: **frontier**, **balanced**, **economy**. A workload's quality requirement sets the minimum tier: "must stay frontier" needs frontier; "good enough is fine" needs balanced or better; "cheapest that works" allows economy.
 
-| Task | Frontier floor examples | Balanced candidates | Economy candidates | Evidence / judgment |
-|---|---|---|---|---|
-| Chat | OpenAI flagship, Anthropic flagship, Gemini Pro | GPT Terra, Claude Sonnet, Gemini Flash, Mistral Small | small/flash models | Compare provider docs and public chat/reasoning leaderboards; require human eval for domain-specific support |
-| Classification / extraction | flagship models when schema critical | mid-tier models | small models | Structured-output docs + task-specific exact-match/F1 evaluation |
-| Summarisation | flagship for complex synthesis | mid-tier models | small models for short/simple text | Long-context and summarisation benchmarks; check factuality |
-| Code generation | flagship coding models | mid-tier coding models | small code models only for boilerplate | SWE-bench Verified / live coding benchmark results; repository-specific tests required |
-| RAG / Q&A | frontier for complex multi-hop answers | balanced models | economy models for simple grounded retrieval | RAG benchmark + citation correctness evaluation |
-| Agentic / multi-step | frontier with tool reliability | balanced only after eval | economy only for narrow subtasks | Tool-use benchmark and success-rate eval; latency and retries matter |
+## Placements
+| Provider | Frontier | Balanced | Economy |
+|---|---|---|---|
+| OpenAI | GPT-6.3 Astra | GPT-6.1 Terra | GPT-6 Luna |
+| Anthropic | Opus | Sonnet | Haiku |
+| Google | Gemini Pro | Gemini Flash | Gemini Flash-Lite |
+| Mistral | Mistral Large 4 | Mistral Small 4 | Ministral 3 3B |
+| DeepSeek | V4 Pro | V4.1 Flash | V4.1 Flash (proxy) |
+| Groq (Llama) | none | Llama 70B | Llama 8B |
 
-## Sources to inspect and cite per individual placement
-- Artificial Analysis model comparison: https://artificialanalysis.ai/
-- LMSYS Chatbot Arena: https://lmarena.ai/
-- SWE-bench: https://www.swebench.com/
-- Provider model and structured-output documentation linked from official provider docs.
+## Sources
+Placement follows each provider's own positioning of its flagship, mid and small models in its model documentation, cross-checked against public leaderboards:
+- https://lmarena.ai (human preference leaderboard)
+- https://artificialanalysis.ai/models (quality and price comparison)
+- Provider model pages linked in PRICING_SOURCES.md
 
-## Judgment and limitation
-A model's overall leaderboard rank does not prove suitability for a particular workload. Before launch, replace broad groupings with per-task placements, dated benchmark snapshots and notes on benchmark limitations. Remove unsupported candidates rather than inventing a rank.
+TODO before submission: add one specific leaderboard or doc link per row above. The tiers here are the author's judgment where no link is yet attached.
+
+## Where judgment was used
+- Tiers are not yet split by task type. A model that is balanced for chat may be economy for code or agentic work. The engine currently uses one tier per model. This is the biggest known simplification.
+- Llama 8B is economy and Llama 70B is balanced. An earlier starter version listed 8B as balanced, which wrongly recommended an 8B model for customer support at "good enough" quality. That was corrected.
+- Open-weight models on Groq have no frontier entry because none is claimed to match closed frontier models.
+- DeepSeek has no verified smaller SKU, so its economy entry is a proxy with the same price as Flash.
+- Routing assumes 50% of requests are easy enough for the cheapest economy model. This is an assumption, not a measurement. Teams should test it on their own data.
