@@ -26,7 +26,7 @@ const cost=(m:Model, w:Workload, cachedPct=0, batchPct=0)=> {
  * 2. Routing       - ROUTING_SHARE of requests go to the cheapest economy model (skipped for "frontier").
  * 3. Caching       - only on the models we actually recommend, never on the one we replace.
  * 4. Batch         - only on the batchable share.
- * 5. Capacity      - flat 20% off the final list-price total, reported separately.
+ * 5. Capacity      - flat 20% off the final list-price total.
  */
 export function calculateLine(w:Workload):LineResult {
  const current=models.find(m=>m.id===w.modelId); if(!current) throw new Error(`Unknown model: ${w.modelId}`);
@@ -55,6 +55,7 @@ export function calculateLine(w:Workload):LineResult {
   {name:'Routing',savings:afterModel-afterRouting,detail:routingOn?`Assumes ${ROUTING_SHARE*100}% of requests are easy enough for ${economy!.name}.`:'Not applied (frontier requirement or already on the cheapest tier).'},
   {name:'Prompt caching',savings:afterRouting-afterCache,detail:`Assumes ${w.repeatedPrefixPct}% repeated input prefix, using each provider's cache rate where available.`},
   {name:'Batch',savings:afterCache-afterBatch,detail:`Assumes ${w.batchablePct}% of requests can wait up to 24h; batch discount only where the provider offers it.`},
+  {name:'Committed capacity',savings:afterBatch*CAPACITY_DISCOUNT,detail:'Flat 20% off list price through Meterline committed-use capacity (stated assumption).'},
  ];
  const options=sorted.slice(0,3).map(x=>x.m);
  const reason=recommended.id===current.id
