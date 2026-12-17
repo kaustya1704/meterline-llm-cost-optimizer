@@ -36,26 +36,34 @@ function limited(ip:string):string|null{
  return null;
 }
 
+async function send(name:string,url:string,init:RequestInit):Promise<unknown>{
+ const r=await fetch(url,init);
+ if(!r.ok)throw new Error(`${name} HTTP ${r.status}: ${(await r.text()).slice(0,300)}`);
+ return r.json();
+}
+
 async function callLlm(text:string,signal:AbortSignal):Promise<string>{
  const provider=process.env.LLM_PROVIDER,key=process.env.LLM_API_KEY,model=process.env.LLM_MODEL;
- if(!provider||!key||!model)throw new Error('not configured');
+ if(!provider||!key||!model)throw new Error('missing LLM_PROVIDER, LLM_API_KEY or LLM_MODEL');
  if(provider==='gemini'){
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,{method:'POST',signal,headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({systemInstruction:{parts:[{text:SYSTEM}]},contents:[{role:'user',parts:[{text}]}],generationConfig:{responseMimeType:'application/json',maxOutputTokens:800,temperature:0}})});
-  const d=await r.json();return d.candidates[0].content.parts[0].text;
+  const d=await send('gemini',`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,{method:'POST',signal,headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({systemInstruction:{parts:[{text:SYSTEM}]},contents:[{role:'user',parts:[{text}]}],generationConfig:{responseMimeType:'application/json',maxOutputTokens:800,temperature:0}})}) as {candidates:{content:{parts:{text:string}[]}}[]};
+  return d.candidates[0].content.parts[0].text;
  }
  if(provider==='anthropic'){
-  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01'},
-   body:JSON.stringify({model,max_tokens:800,temperature:0,system:SYSTEM,messages:[{role:'user',content:text}]})});
-  const d=await r.json();return d.content[0].text;
+  const d=await send('anthropic','https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01'},
+   body:JSON.stringify({model,max_tokens:800,temperature:0,system:SYSTEM,messages:[{role:'user',content:text}]})}) as {content:{text:string}[]};
+  return d.content[0].text;
  }
  if(provider==='openai'){
-  const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:`Bearer ${key}`},
-   body:JSON.stringify({model,max_tokens:800,temperature:0,response_format:{type:'json_object'},messages:[{role:'system',content:SYSTEM},{role:'user',content:text}]})});
-  const d=await r.json();return d.choices[0].message.content;
+  const d=await send('openai','https://api.openai.com/v1/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:`Bearer ${key}`},
+   body:JSON.stringify({model,max_tokens:800,temperature:0,response_format:{type:'json_object'},messages:[{role:'system',content:SYSTEM},{role:'user',content:text}]})}) as {choices:{message:{content:string}}[]};
+  return d.choices[0].message.content;
  }
- throw new Error('unknown provider');
+ throw new Error(`unknown provider: ${provider}`);
 }
+
+function safeParse(s:string):unknown{try{return JSON.parse(s);}catch{return null;}}
 
 export default async function handler(req:Req,res:Res){
  if(req.method!=='POST')return res.status(405).json({ok:false,message:'Use POST.'});
@@ -69,12 +77,15 @@ export default async function handler(req:Req,res:Res){
  try{
   const raw=(await callLlm(text,ctrl.signal)).replace(/^```(?:json)?|```$/g,'').trim();
   const parsed=IntakeSchema.safeParse(JSON.parse(raw));
-  if(!parsed.success)return res.status(502).json({ok:false,message:'AI returned data we could not validate.'});
+  if(!parsed.success){
+   console.error('intake schema validation failed:',JSON.stringify(parsed.error.issues).slice(0,300));
+   return res.status(502).json({ok:false,message:'AI returned data we could not validate.'});
+  }
   const known=new Set(models.map(m=>m.id));
   const workloads=parsed.data.workloads.map(w=>known.has(w.modelId)?w:{...w,modelId:'gpt-6.1-terra',inferred:[...w.inferred,'modelId']});
   return res.status(200).json({ok:true,workloads});
- }catch{
+ }catch(e){
+  console.error('intake failed:',e instanceof Error?e.message:String(e));
   return res.status(503).json({ok:false,message:'AI intake failed or timed out.'});
  }finally{clearTimeout(t);}
 }
-function safeParse(s:string):unknown{try{return JSON.parse(s);}catch{return null;}}
