@@ -2,7 +2,7 @@
 
 A free web tool that takes a team's LLM workload (model, volume, token sizes, task type, quality needs) and shows what they spend today, which cheaper models meet their quality bar, and which pricing levers (routing, prompt caching, batch, committed capacity) they are missing. It is built for engineers and founders whose API bill keeps growing, and doubles as a lead-generation asset for Meterline.
 
-**Live demo:** https://meterline-llm-cost-optimizer.vercel.app
+**Live demo:** https://meterline-llm-cost-optimizer-alpha.vercel.app
 **Demo video:** TODO_PASTE_LOOM_OR_YOUTUBE_URL
 
 ## Screenshots
@@ -41,4 +41,5 @@ These MVP items were not completed in the time available: live LLM intake endpoi
 3. **Pick the model after cache and batch.** Ranking models on list price alone would prefer a cheap model with no cache or batch pricing over a slightly dearer one that ends up cheaper. The engine ranks on the fully optimised cost.
 4. **Capacity discount shown as its own lever.** The 20% Meterline discount is stated as an assumption and applied once, to the final list-price total, so headline numbers add up.
 5. **Vite + React SPA first.** Fastest path to a working, testable UI. The share URL and OG image will need serverless functions, so Next.js or Vercel functions are the planned next step.
+
 
