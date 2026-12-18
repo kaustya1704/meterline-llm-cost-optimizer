@@ -1,12 +1,10 @@
 import {ImageResponse} from '@vercel/og';
 import {getReport} from './_lib/db.js';
 
-export const config={runtime:'edge'};
-
 const money=(n:number)=>'$'+Math.round(n).toLocaleString('en-US');
 const el=(type:string,style:Record<string,string|number>,children:unknown)=>({type,props:{style,children}});
 
-export default async function handler(req:Request){
+export async function GET(req:Request){
  const id=new URL(req.url).searchParams.get('id')??'';
  let annual=0,current=0,optimized=0;
  try{
