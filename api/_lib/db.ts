@@ -1,3 +1,5 @@
+declare const process:{env:Record<string,string|undefined>};
+
 const url=()=>process.env.SUPABASE_URL;
 const key=()=>process.env.SUPABASE_SERVICE_KEY;
 const headers=()=>({apikey:key()??'',Authorization:`Bearer ${key()??''}`,'Content-Type':'application/json'});

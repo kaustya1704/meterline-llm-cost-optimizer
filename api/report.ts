@@ -3,6 +3,8 @@ import {calculateAudit} from '../src/lib/engine.js';
 import {IntakeSchema} from '../src/lib/intake.js';
 import {insert} from './_lib/db.js';
 
+declare const process:{env:Record<string,string|undefined>};
+
 type Req={method?:string;headers:Record<string,string|string[]|undefined>;body?:unknown;socket?:{remoteAddress?:string}};
 type Res={status:(c:number)=>Res;json:(b:unknown)=>void};
 

@@ -2,6 +2,8 @@ import {calculateAudit} from '../src/lib/engine.js';
 import type {Workload} from '../src/lib/engine.js';
 import {getReport} from './_lib/db.js';
 
+declare const process:{env:Record<string,string|undefined>};
+
 type Req={query?:Record<string,string|string[]|undefined>;headers:Record<string,string|string[]|undefined>};
 type Res={status:(c:number)=>Res;setHeader:(k:string,v:string)=>void;send:(b:string)=>void};
 
