@@ -73,3 +73,4 @@ export function calculateAudit(workloads:Workload[]) {
  return {lines,currentMonthly:current,optimizedMonthly:optimized,monthlySavings,annualSavings:monthlySavings*12,capacitySavings,
   leverTotals:['Model choice','Routing','Prompt caching','Batch'].map(name=>({name,savings:lines.reduce((s,l)=>s+(l.levers.find(x=>x.name===name)?.savings??0),0)}))};
 }
+
