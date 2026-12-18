@@ -32,8 +32,21 @@ Environment variables: see `.env.example`. The current build needs none for the 
 - Results page with headline numbers, per-line recommendation, top-3 options and a savings-by-lever breakdown.
 - 10 automated tests, lint, type-check and CI.
 
-## Not finished (honest status)
-These MVP items were not completed in the time available: live LLM intake endpoint (schema validation exists in `src/lib/intake.ts`, the manual form is the working path), lead storage in a real backend, transactional email, rate limiting and spend cap, and the shareable result URL with dynamic Open Graph image. ARCHITECTURE.md describes how each would be built.
+## What works
+- Manual workload form (6 providers, 3 tiers each), saved across reloads
+- AI intake: plain English to structured workloads, schema-validated, editable review step, inferred fields marked, manual-form fallback
+- Deterministic cost engine (model choice, routing, caching, batch, 20% committed capacity)
+- Results page with top options, per-line recommendations and lever breakdown
+- Lead capture in Supabase, confirmation email via Resend, per-IP rate limit
+- Shareable result URL with dynamic OG image (email and company never shown)
+- Lighthouse mobile: Performance 99, Accessibility 93, Best Practices 100
+
+## Known limitations
+- Model prices and benchmark tiers are starter values and are NOT yet verified against official provider pages. See PRICING_SOURCES.md.
+- Email goes only to the account owner's address because no sending domain is verified on Resend. In production we would verify a domain.
+- Rate limiting and the daily LLM call cap are in-memory per serverless instance, so they are best-effort. Production would use Upstash or a Supabase counter.
+- Customer conversations: see CUSTOMER_CONVERSATIONS.md for exactly what was and was not captured.
+- Demo video: not recorded yet.
 
 ## Decisions
 1. **Deterministic engine, AI only at the edge.** Cost math is plain TypeScript so every number is reproducible and testable. An LLM is only planned for turning free text into form fields.
