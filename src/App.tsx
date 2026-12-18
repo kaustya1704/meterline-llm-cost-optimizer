@@ -3,6 +3,7 @@ import {models,Task,Quality} from './data/models';
 import {calculateAudit,Workload} from './lib/engine';
 const starter:Workload={id:'w1',label:'Customer support assistant',modelId:'gpt-6.3-astra',requests:40000,inputTokens:3500,outputTokens:500,task:'chat',quality:'balanced',repeatedPrefixPct:55,batchablePct:15};
 type Draft=Workload&{inferred:string[]};
+type Saved={url:string;emailSent:boolean;withEmail:boolean};
 class IntakeError extends Error{}
 const money=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n);
 const loadRows=():Workload[]=>{try{const v=JSON.parse(localStorage.getItem('meterline-workloads')||'null');return Array.isArray(v)&&v.length?v:[starter]}catch{return [starter]}};
@@ -11,8 +12,10 @@ const flag=(d:Draft,k:string)=>d.inferred.includes(k)?<em className="inferred">i
 export default function App(){
  const [rows,setRows]=useState<Workload[]>(loadRows);
  const [plain,setPlain]=useState('We run a customer support assistant with around 40,000 requests monthly. Each request has about 3,500 input tokens and 500 output tokens. It uses a long repeated system prompt. About 15% can run overnight.');
- const [notice,setNotice]=useState(''); const [email,setEmail]=useState('');
+ const [notice,setNotice]=useState('');
  const [busy,setBusy]=useState(false); const [draft,setDraft]=useState<Draft[]|null>(null);
+ const [email,setEmail]=useState(''); const [company,setCompany]=useState(''); const [role,setRole]=useState(''); const [band,setBand]=useState('');
+ const [saving,setSaving]=useState(false); const [saved,setSaved]=useState<Saved|null>(null); const [saveErr,setSaveErr]=useState('');
  useEffect(()=>{try{localStorage.setItem('meterline-workloads',JSON.stringify(rows))}catch{/* storage unavailable */}},[rows]);
  const audit=useMemo(()=>calculateAudit(rows),[rows]);
  const patchRow=(id:string,patch:Partial<Workload>)=>setRows(rs=>rs.map(x=>x.id===id?{...x,...patch}:x));
@@ -33,6 +36,17 @@ export default function App(){
   }finally{clearTimeout(t);setBusy(false);}
  };
  const applyDraft=()=>{if(!draft)return;setRows(draft.map(d=>({id:crypto.randomUUID(),label:d.label,modelId:d.modelId,requests:d.requests,inputTokens:d.inputTokens,outputTokens:d.outputTokens,task:d.task,quality:d.quality,repeatedPrefixPct:d.repeatedPrefixPct,batchablePct:d.batchablePct})));setDraft(null);setNotice('Applied. You can still edit every field below.');};
+ const submitReport=async(intent:'report'|'price-alert',withEmail:boolean)=>{
+  setSaving(true);setSaveErr('');
+  try{
+   const payload={workloads:rows.map(r=>({label:r.label,modelId:r.modelId,requests:r.requests,inputTokens:r.inputTokens,outputTokens:r.outputTokens,task:r.task,quality:r.quality,repeatedPrefixPct:r.repeatedPrefixPct,batchablePct:r.batchablePct})),intent,...(withEmail?{email,company:company||undefined,role:role||undefined,spendBand:band||undefined}:{})};
+   const res=await fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const data=await res.json();
+   if(!res.ok||!data.ok)throw new Error(data.message||'Could not save the report.');
+   setSaved({url:data.url,emailSent:!!data.emailSent,withEmail});
+  }catch(e){setSaveErr(e instanceof Error?e.message:'Could not save the report.');}
+  finally{setSaving(false);}
+ };
  return <main>
   <nav><div className="brand"><span className="mark">M</span> meterline</div><span className="navtag">LLM COST OPTIMIZER</span></nav>
   <section className="hero"><div className="eyebrow">YOUR LLM BILL, DECODED</div><h1>Spend less on tokens.<br/><em>Keep the quality.</em></h1><p>Find practical savings across models, prompt caching and batch workloads — before your next API invoice lands.</p><div className="trust">No login required <b>·</b> Deterministic cost math <b>·</b> Editable assumptions</div></section>
@@ -68,9 +82,20 @@ export default function App(){
    <div className="metrics"><div className="metric"><span>Current monthly spend</span><strong>{money(audit.currentMonthly)}</strong></div><div className="metric"><span>Optimized estimate*</span><strong>{money(audit.optimizedMonthly)}</strong></div><div className="metric highlight"><span>Potential annual savings</span><strong>{money(audit.annualSavings)}</strong></div></div>
    <div className="resultgrid"><div className="panel"><h3>Recommendations by workload</h3>{audit.lines.map(l=><div className="recommend" key={l.workload.id}><div><b>{l.workload.label}</b><p>{l.current.name} → <strong>{l.recommended.name}</strong></p><small>{l.reason}</small></div><strong className="saving">{money(l.savings)}/mo</strong></div>)}</div>
    <div className="panel"><h3>Where savings come from</h3>{audit.leverTotals.map(x=><div className="lever" key={x.name}><span>{x.name}</span><b>{money(x.savings)}</b><div className="bar"><i style={{width:`${audit.currentMonthly?Math.max(0,Math.min(100,x.savings/audit.currentMonthly*100)):0}%`}}/></div></div>)}<div className="lever"><span>Committed capacity (20%)</span><b>{money(audit.capacitySavings)}</b><div className="bar"><i style={{width:`${audit.currentMonthly?Math.max(0,Math.min(100,audit.capacitySavings/audit.currentMonthly*100)):0}%`}}/></div></div><p className="fine">*Includes a modeled flat 20% Meterline committed-capacity discount, applied once at the end. Confirm eligibility and commitment terms.</p></div></div>
-   {audit.monthlySavings>1000?<div className="meterline"><b>Saving over $1,000/month?</b><p>Meterline may help capture additional savings through committed-use API capacity and routing.</p><a href="mailto:hello@meterline.example">Discuss committed capacity →</a></div>:audit.monthlySavings<50?<div className="honest">Your current setup appears relatively efficient. We won't invent savings. Sign up for price-change alerts when backend signup is enabled.</div>:null}
+   {audit.monthlySavings>1000?<div className="meterline"><b>Saving over $1,000/month?</b><p>Meterline may help capture additional savings through committed-use API capacity and routing.</p><a href="mailto:hello@meterline.example?subject=Committed%20capacity">Discuss committed capacity →</a></div>:audit.monthlySavings<50?<div className="honest"><b>Your setup already looks efficient.</b> We won't invent savings. If you'd like, we can tell you when prices drop for your stack.<form className="alert" onSubmit={e=>{e.preventDefault();void submitReport('price-alert',true);}}><input type="email" required aria-label="Email for price alerts" placeholder="you@company.com" value={email} onChange={e=>setEmail(e.target.value)}/><button disabled={saving}>{saving?'Saving…':'Tell me when prices drop →'}</button></form></div>:null}
    <div className="panel options"><h3>Top model options</h3>{audit.lines.map(l=><div key={l.workload.id}><b>{l.workload.label}</b><div className="optionrow">{l.options.map(m=><div className="option" key={m.id}><span>{m.provider}</span><b>{m.name}</b><small>{m.tier} tier · ${m.input} input / ${m.output} output per 1M tokens</small></div>)}</div></div>)}</div>
-   <div className="panel lead"><div><div className="eyebrow">SAVE YOUR REPORT</div><h3>Keep this analysis handy.</h3><p>Email capture will be connected to the production backend before submission.</p></div><form onSubmit={e=>{e.preventDefault();setNotice('Demo only: configure Supabase and Resend environment variables to store and email reports.');}}><input type="email" required placeholder="you@company.com" value={email} onChange={e=>setEmail(e.target.value)}/><button>Save report →</button></form></div>
+   <div className="panel lead"><div><div className="eyebrow">SAVE YOUR REPORT</div><h3>Keep this analysis handy.</h3><p>Get a link to your report by email, or just create a shareable link. Shared links never show your email or company.</p></div>
+    <form onSubmit={e=>{e.preventDefault();void submitReport('report',true);}}>
+     <input type="email" required aria-label="Email" placeholder="you@company.com" value={email} onChange={e=>setEmail(e.target.value)}/>
+     <input aria-label="Company (optional)" placeholder="Company (optional)" maxLength={100} value={company} onChange={e=>setCompany(e.target.value)}/>
+     <input aria-label="Role (optional)" placeholder="Role (optional)" maxLength={100} value={role} onChange={e=>setRole(e.target.value)}/>
+     <select aria-label="Monthly LLM spend (optional)" value={band} onChange={e=>setBand(e.target.value)}><option value="">Monthly LLM spend (optional)</option><option value="under-1k">Under $1k</option><option value="1k-10k">$1k to $10k</option><option value="10k-50k">$10k to $50k</option><option value="over-50k">Over $50k</option></select>
+     <button disabled={saving}>{saving?'Saving…':'Save report →'}</button>
+    </form>
+    <button className="secondary" disabled={saving} onClick={()=>{void submitReport('report',false);}}>Create share link only</button>
+    {saved&&<p className="notice" role="status">{saved.withEmail?(saved.emailSent?'Saved. We emailed you the link: ':'Saved. We could not send the email right now. Your link: '):'Your shareable link: '}<a href={saved.url}>{saved.url}</a></p>}
+    {saveErr&&<p className="notice" role="alert">{saveErr}</p>}
+   </div>
    <p className="disclaimer">Estimates are directional, not a guarantee of equivalent model quality. Prices and benchmark tiers must be verified against official provider pages before production use. Run your own task-specific evaluation before changing production traffic.</p>
   </section>
   <footer>© 2026 Meterline · Built for teams shipping with LLMs</footer>
