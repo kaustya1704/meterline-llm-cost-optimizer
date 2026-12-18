@@ -1,4 +1,4 @@
-import {models, Model, Quality, Task} from '../data/models';
+import {models, Model, Quality, Task} from '../data/models.js';
 
 export interface Workload { id:string; label:string; modelId:string; requests:number; inputTokens:number; outputTokens:number; task:Task; quality:Quality; repeatedPrefixPct:number; batchablePct:number; }
 export interface Lever {name:string; savings:number; detail:string;}
