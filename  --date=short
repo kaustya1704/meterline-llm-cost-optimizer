@@ -1,0 +1,20 @@
+2026-12-18 | docs: update README status and limitations
+2026-12-18 | fix: use .js extension in engine import so serverless functions can load it
+2026-12-18 | fix: use .js extension in engine import so serverless functions can load it
+2026-12-18 | fix: use .js extension in engine import so serverless functions can load it
+2026-12-18 | fix: run OG image function on Node runtime to fit Hobby plan size limit
+2026-12-18 | feat: save reports with lead capture, shareable link and price-alert signup
+2026-12-18 | feat: save reports with lead capture, shareable link and price-alert signup
+2026-12-18 | fix: declare process env type in api functions and add node types
+2026-12-18 | feat: add report saving, lead capture, share page and dynamic OG image
+2026-12-17 | fix: log intake failures server-side and surface provider HTTP errors
+2026-12-17 | fix: move intake api function to project root
+2026-12-17 | docs: correct live URL
+2026-12-17 | feat: add server-side AI intake with schema validation, rate limit and daily cap
+2026-12-16 | docs: add screenshots
+2026-12-16 | docs: add architecture, tests, pricing sources, GTM, unit economics and metrics
+2026-12-16 | chore: fix gitignore
+2026-12-16 | chore: ignore ts build cache
+2026-12-16 | fix: apply cache/batch on recommended model, add routing lever and test batch share
+2026-12-16 | chore: ignore ts build cache
+2026-12-16 | feat: fix cost engine lever order, add routing and committed-capacity discount
